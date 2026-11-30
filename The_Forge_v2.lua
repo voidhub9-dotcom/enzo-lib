@@ -788,20 +788,28 @@ local function forgeOnce()
 			task.wait(F("ForgeType") == "Golem" and 2 or 2.5)
 			if F("ForgeType") == "Golem" then
 				local function clearForgeUI()
+					local vim = game:GetService("VirtualInputManager")
 					local forgeGui = LP.PlayerGui:FindFirstChild("Forge")
-					if not forgeGui then return end
-					local es = forgeGui:FindFirstChild("EndScreen")
-					if es then
-						local rand = es:FindFirstChild("Random", true)
-						if rand then pcall(firesignal, rand.MouseButton1Click) task.wait(0.4) end
-						local yes = es:FindFirstChild("Yes", true)
-						if yes then pcall(firesignal, yes.MouseButton1Click) task.wait(0.4) end
-						local ab = es:FindFirstChild("AcceptButton", true)
-						if ab then pcall(firesignal, ab.MouseButton1Click) task.wait(0.4) pcall(firesignal, ab.Activated) task.wait(0.3) end
-						pcall(function() es:Destroy() end)
+					if forgeGui then
+						local es = forgeGui:FindFirstChild("EndScreen")
+						if es then
+							local rand = es:FindFirstChild("Random", true)
+							if rand then pcall(firesignal, rand.MouseButton1Click) task.wait(0.4) end
+							local yes = es:FindFirstChild("Yes", true)
+							if yes then pcall(firesignal, yes.MouseButton1Click) task.wait(0.4) end
+							local ab = es:FindFirstChild("AcceptButton", true)
+							if ab then pcall(firesignal, ab.MouseButton1Click) task.wait(0.4) pcall(firesignal, ab.Activated) task.wait(0.3) end
+							pcall(function() es:Destroy() end)
+						end
+						local vig = forgeGui:FindFirstChild("Vignette")
+						if vig then pcall(function() vig:Destroy() end) end
 					end
-					local vig = forgeGui:FindFirstChild("Vignette")
-					if vig then pcall(function() vig:Destroy() end) end
+					-- Tap top-left to dismiss any remaining overlay
+					pcall(function()
+						vim:SendTouchEvent(10, 10, true, game)
+						task.wait(0.05)
+						vim:SendTouchEvent(10, 10, false, game)
+					end)
 				end
 				getgenv()._ClearForgeUI = clearForgeUI
 				clearForgeUI()
@@ -1577,20 +1585,8 @@ FBox:CreateButton({ Name = "Clear forge UI", Desc = "Clicks Random name → Yes 
 		if getgenv()._ClearForgeUI then
 			getgenv()._ClearForgeUI()
 		else
-			local forgeGui = LP.PlayerGui:FindFirstChild("Forge")
-			if forgeGui then
-				local es = forgeGui:FindFirstChild("EndScreen")
-				if es then
-					local rand = es:FindFirstChild("Random", true)
-					if rand then pcall(firesignal, rand.MouseButton1Click) task.wait(0.4) end
-					local yes = es:FindFirstChild("Yes", true)
-					if yes then pcall(firesignal, yes.MouseButton1Click) task.wait(0.4) end
-					local ab = es:FindFirstChild("AcceptButton", true)
-					if ab then pcall(firesignal, ab.MouseButton1Click) task.wait(0.4) end
-					pcall(function() es:Destroy() end)
-				end
-				local vig = forgeGui:FindFirstChild("Vignette")
-				if vig then pcall(function() vig:Destroy() end) end
+			if getgenv()._ClearForgeUI then
+				getgenv()._ClearForgeUI()
 			end
 		end
 		notify("Forge", "UI cleared", "Success")
