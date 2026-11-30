@@ -755,12 +755,27 @@ local function forgeOnce()
 			task.wait(0.3)
 		end
 		if FC.Sequence == "Water" and F("ForgeType") == "Golem" then
-			pcall(Mini.Golem.StartAwaken, Mini.Golem)
-			task.wait(0.15)
-			pcall(Mini.Golem.Awaken, Mini.Golem)
-			task.wait(0.15)
-			pcall(Mini.Golem.FinishAwaken, Mini.Golem)
-			task.wait(1)
+			local UIS = game:GetService("UserInputService")
+			pcall(firesignal, UIS.InputBegan, {
+				UserInputType = Enum.UserInputType.Touch,
+				UserInputState = Enum.UserInputState.Begin,
+				Position = Vector3.new(500, 400, 0),
+				KeyCode = Enum.KeyCode.Unknown,
+			}, false)
+			task.wait(0.1)
+			pcall(firesignal, UIS.TouchTap, {Vector2.new(500, 400)}, false)
+			task.wait(0.1)
+			pcall(firesignal, UIS.InputBegan, {
+				UserInputType = Enum.UserInputType.MouseButton1,
+				UserInputState = Enum.UserInputState.Begin,
+				Position = Vector3.new(500, 400, 0),
+				KeyCode = Enum.KeyCode.Unknown,
+			}, false)
+			task.wait(0.5)
+			if FC.Sequence == "Water" then
+				pcall(FC.ChangeSequence, FC, "Showcase")
+			end
+			task.wait(0.5)
 		end
 		if FC.Sequence == "Showcase" then task.wait(F("ForgeType") == "Golem" and 4 or 2.5) break end
 		if FC.Sequence == "OreSelect" and tick() - t0 > 15 then break end
