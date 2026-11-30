@@ -774,6 +774,13 @@ local function forgeOnce()
 			task.wait(0.5)
 			if FC.Sequence == "Water" then
 				pcall(FC.ChangeSequence, FC, "Showcase")
+				task.wait(0.2)
+				pcall(Mini.Golem.Clear, Mini.Golem)
+				local forgeGui = LP.PlayerGui:FindFirstChild("Forge")
+				if forgeGui then
+					local vig = forgeGui:FindFirstChild("Vignette")
+					if vig then vig.Visible = false end
+				end
 			end
 			task.wait(0.5)
 		end
