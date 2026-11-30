@@ -1687,17 +1687,32 @@ PotStat:CreateStatusList({ Name = "Active potions", MaxRows = 8, EmptyText = "No
 end })
 
 local WMBox = MasteryPage:CreateGroupbox({ Name = "Weapon Mastery", Side = "Left", Icon = "star" })
-WMBox:CreateParagraph({ Name = "UNVERIFIED", Content = "Remote names not confirmed. Use a remote spy while gaining mastery XP manually to find the correct remote, then report back for a full implementation." })
-WMBox:CreateToggle({ Name = "Auto train mastery", Desc = "UNVERIFIED — remote not found yet.", Flag = "AutoMastery", CurrentValue = false })
-WMBox:CreateLabel({ Text = "UNVERIFIED: remote not found yet" })
+WMBox:CreateButton({ Name = "Claim skill points", Desc = "Claims all available skill points for every weapon mastery type.", Callback = function()
+	task.spawn(function()
+		local d = Data()
+		local wm = d and d.WeaponMastery and d.WeaponMastery.Types
+		if not wm then notify("Mastery", "No mastery data found", "Error") return end
+		local claimed = 0
+		for weaponType, info in pairs(wm) do
+			local ok, res = invoke("MasteryService", "UpgradeSkill", weaponType)
+			if ok then claimed += 1 end
+		end
+		notify("Mastery", "Claimed on " .. claimed .. " weapon type(s)", "Success")
+	end)
+end })
 local WMRight = MasteryPage:CreateGroupbox({ Name = "Mastery info", Side = "Right", Icon = "chart-bar" })
 WMRight:CreateStatusList({ Name = "Mastery levels", MaxRows = 8, EmptyText = "No mastery data", Update = function()
 	local rows = {}
 	pcall(function()
 		local d = Data()
-		if d and d.Mastery then
-			for k, v in pairs(d.Mastery) do rows[#rows + 1] = { Text = tostring(k), Value = tostring(v) } end
+		local wm = d and d.WeaponMastery and d.WeaponMastery.Types
+		if wm then
+			for weaponType, info in pairs(wm) do
+				rows[#rows + 1] = { Text = weaponType, Value = "XP " .. tostring(info.XP or 0) .. " | Claimed " .. tostring(info.Claimed or 0) }
+			end
 		end
+		local pool = d and d.WeaponMastery and d.WeaponMastery.StarterPool
+		if pool then rows[#rows + 1] = { Text = "StarterPool", Value = tostring(pool) } end
 	end)
 	return rows
 end })
