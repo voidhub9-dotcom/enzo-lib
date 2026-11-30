@@ -784,7 +784,23 @@ local function forgeOnce()
 			end
 			task.wait(0.5)
 		end
-		if FC.Sequence == "Showcase" then task.wait(F("ForgeType") == "Golem" and 4 or 2.5) break end
+		if FC.Sequence == "Showcase" then
+			task.wait(F("ForgeType") == "Golem" and 2 or 2.5)
+			if F("ForgeType") == "Golem" then
+				local forgeGui = LP.PlayerGui:FindFirstChild("Forge")
+				if forgeGui then
+					local es = forgeGui:FindFirstChild("EndScreen")
+					if es then
+						local ab = es:FindFirstChild("AcceptButton", true)
+						if ab then pcall(firesignal, ab.MouseButton1Click) task.wait(0.2) pcall(firesignal, ab.Activated) end
+					end
+					local vig = forgeGui:FindFirstChild("Vignette")
+					if vig then vig.Visible = false end
+				end
+				task.wait(0.5)
+			end
+			break
+		end
 		if FC.Sequence == "OreSelect" and tick() - t0 > 15 then break end
 		if Hub.ForgeCancel then break end
 		task.wait(0.1)
