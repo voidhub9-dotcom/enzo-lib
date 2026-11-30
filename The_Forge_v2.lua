@@ -787,17 +787,24 @@ local function forgeOnce()
 		if FC.Sequence == "Showcase" then
 			task.wait(F("ForgeType") == "Golem" and 2 or 2.5)
 			if F("ForgeType") == "Golem" then
-				local forgeGui = LP.PlayerGui:FindFirstChild("Forge")
-				if forgeGui then
+				local function clearForgeUI()
+					local forgeGui = LP.PlayerGui:FindFirstChild("Forge")
+					if not forgeGui then return end
 					local es = forgeGui:FindFirstChild("EndScreen")
 					if es then
+						local rand = es:FindFirstChild("Random", true)
+						if rand then pcall(firesignal, rand.MouseButton1Click) task.wait(0.4) end
+						local yes = es:FindFirstChild("Yes", true)
+						if yes then pcall(firesignal, yes.MouseButton1Click) task.wait(0.4) end
 						local ab = es:FindFirstChild("AcceptButton", true)
-						if ab then pcall(firesignal, ab.MouseButton1Click) task.wait(0.2) pcall(firesignal, ab.Activated) task.wait(0.3) end
+						if ab then pcall(firesignal, ab.MouseButton1Click) task.wait(0.4) pcall(firesignal, ab.Activated) task.wait(0.3) end
 						pcall(function() es:Destroy() end)
 					end
 					local vig = forgeGui:FindFirstChild("Vignette")
 					if vig then pcall(function() vig:Destroy() end) end
 				end
+				getgenv()._ClearForgeUI = clearForgeUI
+				clearForgeUI()
 				task.wait(0.5)
 			end
 			break
@@ -1565,6 +1572,30 @@ FBox:CreateDropdown({ Name = "Item type", Desc = "Golems need at least 10 ores."
 FBox:CreateToggle({ Name = "Fast forge (gamepass)", Flag = "FastForge", CurrentValue = false })
 FBox:CreateButton({ Name = "Forge once", Icon = "hammer", Callback = function() task.spawn(function() local ok, msg = forgeOnce() notify("Forge", msg, ok and "Success" or "Warning") end) end })
 FBox:CreateButton({ Name = "Cancel forge", Style = "Danger", Callback = function() Hub.ForgeCancel = true cancelForge() end })
+FBox:CreateButton({ Name = "Clear forge UI", Desc = "Clicks Random name → Yes → Accept and destroys stuck EndScreen/Vignette.", Callback = function()
+	task.spawn(function()
+		if getgenv()._ClearForgeUI then
+			getgenv()._ClearForgeUI()
+		else
+			local forgeGui = LP.PlayerGui:FindFirstChild("Forge")
+			if forgeGui then
+				local es = forgeGui:FindFirstChild("EndScreen")
+				if es then
+					local rand = es:FindFirstChild("Random", true)
+					if rand then pcall(firesignal, rand.MouseButton1Click) task.wait(0.4) end
+					local yes = es:FindFirstChild("Yes", true)
+					if yes then pcall(firesignal, yes.MouseButton1Click) task.wait(0.4) end
+					local ab = es:FindFirstChild("AcceptButton", true)
+					if ab then pcall(firesignal, ab.MouseButton1Click) task.wait(0.4) end
+					pcall(function() es:Destroy() end)
+				end
+				local vig = forgeGui:FindFirstChild("Vignette")
+				if vig then pcall(function() vig:Destroy() end) end
+			end
+		end
+		notify("Forge", "UI cleared", "Success")
+	end)
+end })
 FBox:CreateStatus({ Name = "Forged", Style = "Stat", Value = 0, Update = function() return Hub.Stats.Forged end })
 FBox:CreateLabel({ Text = "-", Update = function() return "Last: " .. tostring(Hub.LastForge or "-") end })
 
