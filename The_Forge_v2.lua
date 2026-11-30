@@ -779,7 +779,7 @@ local function forgeOnce()
 				local forgeGui = LP.PlayerGui:FindFirstChild("Forge")
 				if forgeGui then
 					local vig = forgeGui:FindFirstChild("Vignette")
-					if vig then vig.Visible = false end
+					if vig then pcall(function() vig:Destroy() end) end
 				end
 			end
 			task.wait(0.5)
@@ -792,10 +792,11 @@ local function forgeOnce()
 					local es = forgeGui:FindFirstChild("EndScreen")
 					if es then
 						local ab = es:FindFirstChild("AcceptButton", true)
-						if ab then pcall(firesignal, ab.MouseButton1Click) task.wait(0.2) pcall(firesignal, ab.Activated) end
+						if ab then pcall(firesignal, ab.MouseButton1Click) task.wait(0.2) pcall(firesignal, ab.Activated) task.wait(0.3) end
+						pcall(function() es:Destroy() end)
 					end
 					local vig = forgeGui:FindFirstChild("Vignette")
-					if vig then vig.Visible = false end
+					if vig then pcall(function() vig:Destroy() end) end
 				end
 				task.wait(0.5)
 			end
