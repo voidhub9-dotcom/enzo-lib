@@ -755,27 +755,12 @@ local function forgeOnce()
 			task.wait(0.3)
 		end
 		if FC.Sequence == "Water" and F("ForgeType") == "Golem" then
-			local vim = game:GetService("VirtualInputManager")
-			local vp = workspace.CurrentCamera.ViewportSize
-			local cx, cy = vp.X / 2, vp.Y / 2
-			pcall(function()
-				vim:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
-				task.wait(0.05)
-				vim:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
-			end)
-			pcall(function()
-				vim:SendTouchEvent(cx, cy, true, game)
-				task.wait(0.05)
-				vim:SendTouchEvent(cx, cy, false, game)
-			end)
-			pcall(function()
-				for _, g in ipairs(LP.PlayerGui:GetDescendants()) do
-					if (g:IsA("ImageButton") or g:IsA("TextButton")) and g.Visible then
-						pcall(firesignal, g.MouseButton1Click)
-					end
-				end
-			end)
-			task.wait(0.1)
+			pcall(Mini.Golem.StartAwaken, Mini.Golem)
+			task.wait(0.15)
+			pcall(Mini.Golem.Awaken, Mini.Golem)
+			task.wait(0.15)
+			pcall(Mini.Golem.FinishAwaken, Mini.Golem)
+			task.wait(1)
 		end
 		if FC.Sequence == "Showcase" then task.wait(F("ForgeType") == "Golem" and 4 or 2.5) break end
 		if FC.Sequence == "OreSelect" and tick() - t0 > 15 then break end
