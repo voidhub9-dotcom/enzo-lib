@@ -1639,7 +1639,7 @@ local WMBox = MasteryPage:CreateGroupbox({ Name = "Weapon Mastery", Side = "Left
 WMBox:CreateParagraph({ Name = "UNVERIFIED", Content = "Remote names not confirmed. Use a remote spy while gaining mastery XP manually to find the correct remote, then report back for a full implementation." })
 WMBox:CreateToggle({ Name = "Auto train mastery", Desc = "UNVERIFIED — remote not found yet.", Flag = "AutoMastery", CurrentValue = false })
 WMBox:CreateLabel({ Text = "UNVERIFIED: remote not found yet" })
-local WMRight = MasteryPage:CreateGroupbox({ Name = "Mastery info", Side = "Right", Icon = "bar-chart" })
+local WMRight = MasteryPage:CreateGroupbox({ Name = "Mastery info", Side = "Right", Icon = "chart-bar" })
 WMRight:CreateStatusList({ Name = "Mastery levels", MaxRows = 8, EmptyText = "No mastery data", Update = function()
 	local rows = {}
 	pcall(function()
