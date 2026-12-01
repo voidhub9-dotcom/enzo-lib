@@ -165,8 +165,9 @@ if HAS_HOOK_METAMETHOD then
                     local ok, conns = pcall(getconnections, humanoid:GetPropertyChangedSignal(prop))
                     if ok then
                         for _, c in ipairs(conns) do
-                            local src = c.Function and debug and debug.info and pcall(debug.info, c.Function, "s") and debug.info(c.Function, "s")
-                            if src and tostring(src):find("ReplicatedStorage", 1, true) then
+                            local srcOk, src = false, nil
+                            if c.Function and debug and debug.info then srcOk, src = pcall(debug.info, c.Function, "s") end
+                            if srcOk and src and tostring(src):find("ReplicatedStorage", 1, true) then
                                 pcall(function() c:Disconnect() end)
                             end
                         end
