@@ -1,71 +1,11 @@
 if getgenv().VoidHubGame then pcall(getgenv().VoidHubGame.Unload) end
 
-if getgenv().__ACB and getgenv().__ACB.armed then
-    getgenv().__ACB.disable()
-    getgenv().__ACB = nil
-end
-
 local cloneref = cloneref or clonereference or function(x) return x end
 local Players = cloneref(game:GetService("Players"))
 local RepStorage = cloneref(game:GetService("ReplicatedStorage"))
 local LocalPlayer = Players.LocalPlayer
 
-local HAS_HOOK_METAMETHOD = type(hookmetamethod) == "function"
-local HAS_GETCALLING = type(getcallingscript) == "function"
-local HAS_NEWCCLOSURE = type(newcclosure) == "function"
-local HAS_GETCONNECTIONS = type(getconnections) == "function"
-
-local function getHumanoid()
-    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-    return char:FindFirstChildOfClass("Humanoid")
-end
-
-local hum = getHumanoid()
-local BASELINE = {
-    WalkSpeed = hum and hum.WalkSpeed or 16,
-    JumpPower = hum and hum.JumpPower or 50,
-    JumpHeight = hum and hum.JumpHeight or 7.2,
-}
-
-local REPORT_REMOTE_PATHS = {
-    "ReplicatedStorage.Packages.Networking.RE/PeteSpaceRaid/Report",
-    "ReplicatedStorage.Packages.Networking.RE/FrozenCrossing/Notify",
-    "ReplicatedStorage.Packages.Networking.RE/IdleRescue/SubmitIdleFlag",
-    "ReplicatedStorage.Packages.Networking.RE/Alerts/Raise",
-    "ReplicatedStorage.AdBoosterRemotes.LogTelemetry",
-    "ReplicatedStorage.AdEggBoostRemotes.LogTelemetry",
-    "ReplicatedStorage.RVBillboard_Cash_Reward.Remotes.LogTelemetry",
-}
-
-local BLOCK_NAME_PATTERNS = { "report", "Report", "flag", "Flag", "alert", "Alert", "cheat", "Cheat", "hack", "Hack", "IdleFlag", "SubmitIdle", "LogTelemetry" }
-
-local function resolvePath(dotPath)
-    local obj = game
-    for part in dotPath:gmatch("[^%.]+") do
-        local child = obj:FindFirstChild(part)
-        if not child then return nil end
-        obj = child
-    end
-    return obj
-end
-
-local blockedRemoteRefs = {}
-for _, path in ipairs(REPORT_REMOTE_PATHS) do
-    local obj = resolvePath(path)
-    if obj then blockedRemoteRefs[obj] = path end
-end
-
-local function isBlockedRemote(remote)
-    if blockedRemoteRefs[remote] then return true end
-    for _, pat in ipairs(BLOCK_NAME_PATTERNS) do
-        if remote.Name:find(pat, 1, true) then return true end
-    end
-    return false
-end
-
-local blockedCount = 0
-
-if HAS_HOOK_METAMETHOD then
+if false then
     local dummyRE = Instance.new("RemoteEvent")
     local dummyRF = Instance.new("RemoteFunction")
     local dummyPlr = LocalPlayer
