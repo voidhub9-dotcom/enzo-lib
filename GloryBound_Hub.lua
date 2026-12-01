@@ -63,13 +63,13 @@ local function F(flag)
 end
 
 -- ── Tabs ──────────────────────────────────────────────────────────────────────
-local TabGlad  = Window:CreateTab("Gladiator", "rbxassetid://7733715400")
-local TabLanc  = Window:CreateTab("Lancer",    "rbxassetid://7733715400")
-local TabFarm  = Window:CreateTab("Farm",      "rbxassetid://7733715400")
-local TabRew   = Window:CreateTab("Rewards",   "rbxassetid://7733715400")
-local TabEquip = Window:CreateTab("Equipment", "rbxassetid://7733715400")
-local TabESP   = Window:CreateTab("ESP",       "rbxassetid://7733715400")
-local TabSet   = Window:CreateTab("Settings",  "rbxassetid://7733715400")
+local TabGlad  = Window:CreateTab("Gladiator", "rbxassetid://10734975486") -- sword
+local TabLanc  = Window:CreateTab("Lancer",    "rbxassetid://10734977012") -- target
+local TabFarm  = Window:CreateTab("Farm",      "rbxassetid://10734965572") -- sprout
+local TabRew   = Window:CreateTab("Rewards",   "rbxassetid://10723396402") -- gift
+local TabEquip = Window:CreateTab("Equipment", "rbxassetid://10734951847") -- shield
+local TabESP   = Window:CreateTab("ESP",       "rbxassetid://10723346959") -- eye
+local TabSet   = Window:CreateTab("Settings",  "rbxassetid://10734950309") -- settings
 
 local HAZARD_OPTIONS = {
     "Boss Heat","Boss Leaps","Boss Leash","Boss Rings","Burning Rim",
