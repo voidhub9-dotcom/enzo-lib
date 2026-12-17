@@ -177,14 +177,25 @@ end)
 local TeamTab = ProgressTab:CreateSubTab({ Name = "Team", Icon = "users" })
 local RewardTab = ProgressTab:CreateSubTab({ Name = "Rewards", Icon = "gift" })
 
+local function teamPowerOf(d, team)
+    local c = table.clone(d)
+    c.team = team
+    local ok, p = pcall(Meta.TeamPower, c)
+    if ok and type(p) == "number" and p == p then return p end
+    return nil
+end
+
 local function bestTeam()
     local d = data()
     if not d or type(d.owned) ~= "table" or type(d.team) ~= "table" then return nil end
     local scored = {}
     for key in pairs(d.owned) do
-        local ok, p = pcall(Meta.TeamPower, d, { key })
-        if ok and type(p) == "number" and p == p and p < math.huge then
-            table.insert(scored, { key = key, power = p })
+        local okS, stats = pcall(Meta.FighterStats, d, key)
+        if okS and type(stats) == "table" then
+            local okP, p = pcall(Meta.Power, stats)
+            if okP and type(p) == "number" and p == p and p < math.huge then
+                table.insert(scored, { key = key, power = p })
+            end
         end
     end
     table.sort(scored, function(a, b)
@@ -195,9 +206,7 @@ local function bestTeam()
     if size < 1 or #scored < size then return nil end
     local team = {}
     for i = 1, size do team[i] = scored[i].key end
-    local okc, cur = pcall(Meta.TeamPower, d, d.team)
-    local okn, new = pcall(Meta.TeamPower, d, team)
-    return team, okc and cur or nil, okn and new or nil
+    return team, teamPowerOf(d, d.team), teamPowerOf(d, team)
 end
 
 local BestBox = TeamTab:AddLeftGroupbox("Best Team", "crown")
@@ -208,6 +217,10 @@ BestBox:CreateButton({
     Callback = function()
         local team, cur, new = bestTeam()
         if not team then notify("VoidHub", "Team could not be computed") return end
+        if cur and new and new <= cur then
+            notify("VoidHub", "Team is already the best by power")
+            return
+        end
         Remotes.SetTeam:FireServer(team)
         log(("SetTeam %s (power %s -> %s)"):format(table.concat(team, ","), tostring(cur), tostring(new)))
     end,
@@ -288,7 +301,18 @@ loop(2, function()
     end
 end)
 
-loop(function() return F("TeamInterval") or 20 end, function()
+local function every(intervalFn, fn)
+    local last = 0
+    loop(1, function()
+        local now = os.clock()
+        if now - last >= (intervalFn() or 10) then
+            last = now
+            fn()
+        end
+    end)
+end
+
+every(function() return F("TeamInterval") or 20 end, function()
     if not F("AutoBestTeam") then return end
     local team, cur, new = bestTeam()
     if team and cur and new and new > cur then
@@ -298,7 +322,7 @@ loop(function() return F("TeamInterval") or 20 end, function()
     end
 end)
 
-loop(function() return F("ClaimDelay") or 30 end, function()
+every(function() return F("ClaimDelay") or 30 end, function()
     if F("AutoClaimAll") then
         local d = data()
         local ok, c = pcall(Meta.Claimable, d)
