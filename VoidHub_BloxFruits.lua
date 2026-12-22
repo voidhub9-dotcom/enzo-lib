@@ -3336,6 +3336,44 @@ do
 		return nil
 	end
 
+	-- ~45 farms still read PlayerGui.Main.Quest.Visible / .Container.QuestTitle.Title.Text,
+	-- which the game removed. Keep an invisible stand-in with the same shape, driven by
+	-- the real QuestWindow, so those features see quests again without touching each one.
+	do
+		local Main = plr.PlayerGui:FindFirstChild("Main")
+		local old = Main and Main:FindFirstChild("Quest")
+		if old and old:GetAttribute("AquaQuestShim") then
+			old:Destroy()
+			old = nil
+		end
+		if Main and not old then
+			local function ghost(className, name, parent)
+				local inst = Instance.new(className)
+				inst.Name = name
+				inst.Size = UDim2.new(0, 0, 0, 0)
+				inst.BackgroundTransparency = 1
+				inst.Parent = parent
+				return inst
+			end
+			local Quest = ghost("Frame", "Quest", nil)
+			Quest:SetAttribute("AquaQuestShim", true)
+			Quest.Visible = false
+			local Container = ghost("Frame", "Container", Quest)
+			local QuestTitle = ghost("Frame", "QuestTitle", Container)
+			local Title = ghost("TextLabel", "Title", QuestTitle)
+			Title.Text = ""
+			Quest.Parent = Main
+			spawn(function()
+				while task.wait(0.25) and Quest.Parent do
+					local windowTitle = AquaQuestTitle()
+					Quest.Visible = windowTitle ~= nil
+					Title.Text = windowTitle or ""
+				end
+				pcall(function() Quest:Destroy() end)
+			end)
+		end
+	end
+
 	_G.CheckQuestVisible = function(p64)
 		local LocalPlayer = p64 or game.Players.LocalPlayer
 		local windowTitle = AquaQuestTitle()
