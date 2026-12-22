@@ -1759,7 +1759,9 @@ do
 	end
 	checkinventory = function(p46)
 		if p46 then
-			for _, v1 in pairs(ReplicatedStorage.Remotes.CommF_:InvokeServer("getInventory")) do
+			local inventory = ReplicatedStorage.Remotes.CommF_:InvokeServer("getInventory")
+
+			for _, v1 in pairs(type(inventory) == "table" and inventory or {}) do
 				if v1.Name == p46 then
 					return true
 				end
@@ -2718,9 +2720,23 @@ do
 end
 
 
-local Library = loadstring(game:HttpGet(
-	"https://pastevoid.lovable.app/r/voidhub-ui"
-))()
+-- UI library: your own GitHub copy first, the old pastevoid host as a fallback
+-- (pastevoid returned HTTP 500 on 2026-12-22, which stopped the whole script here)
+local Library
+for _, uiUrl in ipairs({
+	"https://raw.githubusercontent.com/voidhub9-dotcom/VoidHub-UI/main/Source.lua",
+	"https://pastevoid.lovable.app/r/voidhub-ui",
+}) do
+	local okUi, ui = pcall(function()
+		return loadstring(game:HttpGet(uiUrl))()
+	end)
+	if okUi and ui then
+		Library = ui
+		break
+	end
+	warn("[VoidHub] UI library failed from " .. uiUrl .. ": " .. tostring(ui))
+end
+assert(Library, "[VoidHub] could not load the UI library from any source")
 
 Library:LoadFont({ Name = "ValleySans" })
 Library:SetDefaultTheme("Aqua")
@@ -3303,8 +3319,31 @@ do
 	local u286 = false
 	local u287 = false
 
+	-- The game moved the quest UI to HUDRoot...QuestWindow (created only while a quest
+	-- is active, text in Title_1). The old PlayerGui.Main.Quest / TrackedQuestFrame no
+	-- longer exist on this build, so quest detection always said "no quest".
+	AquaQuestTitle = function()
+		local gui = game.Players.LocalPlayer:FindFirstChild("PlayerGui")
+		local win = gui and gui:FindFirstChild("HUDRoot")
+		win = win and win:FindFirstChild("Root")
+		win = win and win:FindFirstChild("HUD")
+		win = win and win:FindFirstChild("CoreSafeArea")
+		win = win and win:FindFirstChild("QuestWindow")
+		local title = win and win:FindFirstChild("Title_1")
+		if title and title:IsA("TextLabel") and title.Text ~= "" then
+			return title.Text
+		end
+		return nil
+	end
+
 	_G.CheckQuestVisible = function(p64)
 		local LocalPlayer = p64 or game.Players.LocalPlayer
+		local windowTitle = AquaQuestTitle()
+
+		if windowTitle then
+			return true, windowTitle
+		end
+
 		local Quest = LocalPlayer.PlayerGui:FindFirstChild("Main") and LocalPlayer.PlayerGui.Main:FindFirstChild("Quest")
 		local TrackedQuestFrame = LocalPlayer.PlayerGui:FindFirstChild("TrackedQuestFrame")
 
@@ -3381,6 +3420,10 @@ do
 	end
 	local function v301(...)
 		if select("#", ...) == 1 and select(1, ...) == "Quest" then
+			if AquaQuestTitle() then
+				return true
+			end
+
 			local TrackedQuestFrame = game.Players.LocalPlayer.PlayerGui:FindFirstChild("TrackedQuestFrame")
 
 			if TrackedQuestFrame then
@@ -3397,6 +3440,12 @@ do
 		return v304 ~= nil and v304.Visible == true
 	end
 	local function v305()
+		local windowTitle = AquaQuestTitle()
+
+		if windowTitle then
+			return windowTitle
+		end
+
 		local TrackedQuestFrame = game.Players.LocalPlayer.PlayerGui:FindFirstChild("TrackedQuestFrame")
 
 		if TrackedQuestFrame then
@@ -32804,7 +32853,11 @@ spawn(function()
 					clone.Parent = LocalPlayer2.Character.HumanoidRootPart
 				end
 			else
-				LocalPlayer2.Character.HumanoidRootPart.Agility:Destroy()
+				local agility = LocalPlayer2.Character and LocalPlayer2.Character:FindFirstChild("HumanoidRootPart") and LocalPlayer2.Character.HumanoidRootPart:FindFirstChild("Agility")
+
+				if agility then
+					agility:Destroy()
+				end
 			end
 		end)
 	end
