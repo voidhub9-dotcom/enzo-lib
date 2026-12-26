@@ -8025,6 +8025,76 @@ do
 	end
 end
 
+--// Option descriptions \\--
+-- Any control created with `Description = "..."` gets wrapped together with a
+-- small wrapped text line. The wrapper becomes the element's Holder, so search,
+-- SetVisible and Destroy keep treating the pair as one control.
+local function AttachDescription(Groupbox, Element, Text)
+	if not (Element and Element.Holder) or Element.DescriptionLabel then
+		return
+	end
+	if typeof(Text) ~= "string" or Text == "" then
+		return
+	end
+
+	local Control = Element.Holder
+	local Wrapper = New("Frame", {
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 0),
+		Visible = Control.Visible,
+		Parent = Control.Parent,
+	})
+	New("UIListLayout", {
+		Padding = UDim.new(0, 2),
+		Parent = Wrapper,
+	})
+	Control.LayoutOrder = 0
+	Control.Parent = Wrapper
+
+	local Description = New("TextLabel", {
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = 1,
+		Size = UDim2.fromScale(1, 0),
+		Text = Text,
+		TextSize = 12,
+		TextTransparency = 0.5,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = Wrapper,
+	})
+
+	Control:GetPropertyChangedSignal("Visible"):Connect(function()
+		Wrapper.Visible = Control.Visible
+	end)
+	Control.Destroying:Connect(function()
+		task.defer(Wrapper.Destroy, Wrapper)
+	end)
+	Wrapper:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		Groupbox:Resize()
+	end)
+
+	Element.Holder = Wrapper
+	Element.DescriptionLabel = Description
+	Groupbox:Resize()
+end
+
+for _, Method in { "AddToggle", "AddCheckbox", "AddSlider", "AddInput", "AddDropdown", "AddButton", "AddLabel" } do
+	local Create = BaseGroupbox.__index[Method]
+	BaseGroupbox.__index[Method] = function(self, First, Second, ...)
+		-- Read before Create: the constructors copy only the fields they know.
+		local Info = if typeof(Second) == "table" then Second elseif typeof(First) == "table" then First else nil
+		local Text = Info and Info.Description
+
+		local Element = Create(self, First, Second, ...)
+		if Text then
+			AttachDescription(self, Element, Text)
+		end
+		return Element
+	end
+end
+
 function Library:SetFont(FontFace)
 	if typeof(FontFace) == "EnumItem" then
 		FontFace = Font.fromEnum(FontFace :: any)
@@ -10146,6 +10216,44 @@ function Library:CreateWindow(WindowInfo)
 		CurrentTabInfo.Visible = false
 	end
 
+	local SubTabBarHeight = 38
+
+	local function MakeColumn(Parent, IsRight)
+		local Column = New("ScrollingFrame", {
+			AnchorPoint = Vector2.new(IsRight and 1 or 0, 0),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			CanvasSize = UDim2.fromScale(0, 0),
+			Position = UDim2.fromScale(IsRight and 1 or 0, 0),
+			ScrollBarImageTransparency = 1,
+			ScrollBarThickness = 0,
+			Size = UDim2.new(0.5, -3, 1, 0),
+			Parent = Parent,
+		})
+		New("UIListLayout", {
+			Padding = UDim.new(0, 2),
+			Parent = Column,
+		})
+		New("UIPadding", {
+			PaddingBottom = UDim.new(0, 2),
+			PaddingLeft = UDim.new(0, 2),
+			PaddingRight = UDim.new(0, 2),
+			PaddingTop = UDim.new(0, 2),
+			Parent = Column,
+		})
+		New("Frame", {
+			BackgroundTransparency = 1,
+			LayoutOrder = -1,
+			Parent = Column,
+		})
+		New("Frame", {
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+			Parent = Column,
+		})
+		return Column
+	end
+
 	function Window:AddTab(...)
 		local Name = nil
 		local Icon = nil
@@ -10240,73 +10348,8 @@ function Library:CreateWindow(WindowInfo)
 				Parent = TabCanvas,
 			})
 
-			TabLeft = New("ScrollingFrame", {
-				AutomaticCanvasSize = Enum.AutomaticSize.Y,
-				BackgroundTransparency = 1,
-				CanvasSize = UDim2.fromScale(0, 0),
-				ScrollBarImageTransparency = 1,
-				ScrollBarThickness = 0,
-				Size = UDim2.new(0.5, -3, 1, 0),
-				Parent = TabContainer,
-			})
-			New("UIListLayout", {
-				Padding = UDim.new(0, 2),
-				Parent = TabLeft,
-			})
-			New("UIPadding", {
-				PaddingBottom = UDim.new(0, 2),
-				PaddingLeft = UDim.new(0, 2),
-				PaddingRight = UDim.new(0, 2),
-				PaddingTop = UDim.new(0, 2),
-				Parent = TabLeft,
-			})
-			do
-				New("Frame", {
-					BackgroundTransparency = 1,
-					LayoutOrder = -1,
-					Parent = TabLeft,
-				})
-				New("Frame", {
-					BackgroundTransparency = 1,
-					LayoutOrder = 1,
-					Parent = TabLeft,
-				})
-			end
-
-			TabRight = New("ScrollingFrame", {
-				AnchorPoint = Vector2.new(1, 0),
-				AutomaticCanvasSize = Enum.AutomaticSize.Y,
-				BackgroundTransparency = 1,
-				CanvasSize = UDim2.fromScale(0, 0),
-				Position = UDim2.fromScale(1, 0),
-				ScrollBarImageTransparency = 1,
-				ScrollBarThickness = 0,
-				Size = UDim2.new(0.5, -3, 1, 0),
-				Parent = TabContainer,
-			})
-			New("UIListLayout", {
-				Padding = UDim.new(0, 2),
-				Parent = TabRight,
-			})
-			New("UIPadding", {
-				PaddingBottom = UDim.new(0, 2),
-				PaddingLeft = UDim.new(0, 2),
-				PaddingRight = UDim.new(0, 2),
-				PaddingTop = UDim.new(0, 2),
-				Parent = TabRight,
-			})
-			do
-				New("Frame", {
-					BackgroundTransparency = 1,
-					LayoutOrder = -1,
-					Parent = TabRight,
-				})
-				New("Frame", {
-					BackgroundTransparency = 1,
-					LayoutOrder = 1,
-					Parent = TabRight,
-				})
-			end
+			TabLeft = MakeColumn(TabContainer, false)
+			TabRight = MakeColumn(TabContainer, true)
 		end
 
 		--// Warning Box \\--
@@ -10496,6 +10539,9 @@ function Library:CreateWindow(WindowInfo)
 
 		function Tab:RefreshSides()
 			local Offset = WarningBoxHolder.Visible and WarningBox.Size.Y.Offset + 8 or 0
+			if Tab.SubTabBar then
+				Offset += SubTabBarHeight
+			end
 			for _, Side in Tab.Sides do
 				Side.Position = UDim2.new(Side.Position.X.Scale, 0, 0, Offset)
 				Side.Size = UDim2.new(0.5, -3, 1, -Offset)
@@ -10534,7 +10580,9 @@ function Library:CreateWindow(WindowInfo)
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromScale(1, 0),
-				Parent = if ParentObj.Type == "Groupbox" then ParentObj.Container else (Info.Side == 1 and TabLeft or TabRight),
+				Parent = if ParentObj.Type == "Groupbox" then ParentObj.Container
+					elseif Info.Columns then Info.Columns[Info.Side]
+					else (Info.Side == 1 and TabLeft or TabRight),
 			})
 			New("UIListLayout", {
 				Padding = UDim.new(0, 6),
@@ -10840,8 +10888,8 @@ function Library:CreateWindow(WindowInfo)
 				end
 			end
 
-			if Info.Name then
-				Tab.Tabboxes[Info.Name] = Tabbox
+			if Info.Key or Info.Name then
+				Tab.Tabboxes[Info.Key or Info.Name] = Tabbox
 			else
 				table.insert(Tab.Tabboxes, Tabbox)
 			end
@@ -10864,7 +10912,7 @@ function Library:CreateWindow(WindowInfo)
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromScale(1, 0),
-				Parent = Info.Side == 1 and TabLeft or TabRight,
+				Parent = if Info.Columns then Info.Columns[Info.Side] else (Info.Side == 1 and TabLeft or TabRight),
 			})
 			New("UIListLayout", {
 				Padding = UDim.new(0, 6),
@@ -11129,7 +11177,7 @@ function Library:CreateWindow(WindowInfo)
 			setmetatable(Groupbox, BaseGroupbox)
 
 			Groupbox:Resize()
-			Tab.Groupboxes[Info.Name] = Groupbox
+			Tab.Groupboxes[Info.Key or Info.Name] = Groupbox
 
 			if Info.Visible == false then
 				Groupbox:Hide()
@@ -11148,6 +11196,153 @@ function Library:CreateWindow(WindowInfo)
 
 		function Tab:AddRightGroupbox(Name, IconName, Visible, Collapsed, DisableCollapsing)
 			return Tab:AddGroupbox({ Side = 2, Name = Name, IconName = IconName, Visible = Visible, Collapsed = Collapsed, DisableCollapsing = DisableCollapsing })
+		end
+
+		--// Sub-tabs \\--
+		-- The first sub-tab adopts the tab's own columns, so anything added to the
+		-- tab before AddSubTab was called stays visible under it.
+		Tab.SubTabs = {}
+		Tab.ActiveSubTab = nil
+
+		function Tab:AddSubTab(Name)
+			assert(typeof(Name) == "string" and Name ~= "", "AddSubTab needs a name")
+
+			if not Tab.SubTabBar then
+				Tab.SubTabBar = New("Frame", {
+					BackgroundTransparency = 1,
+					Position = UDim2.fromOffset(2, 2),
+					Size = UDim2.new(1, -4, 0, SubTabBarHeight - 6),
+					Parent = TabContainer,
+				})
+				New("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					HorizontalFlex = Enum.UIFlexAlignment.Fill,
+					Padding = UDim.new(0, 6),
+					Parent = Tab.SubTabBar,
+				})
+				WarningBoxHolder.Position = UDim2.fromOffset(0, 7 + SubTabBarHeight)
+			end
+
+			local IsFirst = #Tab.SubTabs == 0
+			local Columns = IsFirst and { TabLeft, TabRight }
+				or { MakeColumn(TabContainer, false), MakeColumn(TabContainer, true) }
+			if not IsFirst then
+				table.insert(Tab.Sides, Columns[1])
+				table.insert(Tab.Sides, Columns[2])
+			end
+
+			local Button = New("TextButton", {
+				BackgroundColor3 = "MainColor",
+				Size = UDim2.new(0, 0, 1, 0),
+				Text = Name,
+				TextSize = 14,
+				TextTransparency = 0.5,
+				Parent = Tab.SubTabBar,
+			})
+			table.insert(
+				Library.Corners,
+				New("UICorner", {
+					CornerRadius = UDim.new(0, WindowInfo.CornerRadius / 2),
+					Parent = Button,
+				})
+			)
+			local Stroke = New("UIStroke", {
+				Color = "OutlineColor",
+				Parent = Button,
+			})
+
+			local SubTab = {
+				Name = Name,
+				Button = Button,
+				Columns = Columns,
+				Boxes = {},
+			}
+
+			local function SetColumns(Visible)
+				Columns[1].Visible = Visible
+				Columns[2].Visible = Visible
+				Button.TextTransparency = Visible and 0 or 0.5
+				Stroke.Color = Visible and Library.Scheme.AccentColor or Library.Scheme.OutlineColor
+				Library.Registry[Stroke].Color = Visible and "AccentColor" or "OutlineColor"
+			end
+
+			function SubTab:Show()
+				if Tab.ActiveSubTab == SubTab then
+					return
+				end
+				if Tab.ActiveSubTab then
+					Tab.ActiveSubTab:Hide()
+				end
+
+				Tab.ActiveSubTab = SubTab
+				SetColumns(true)
+				for _, Box in SubTab.Boxes do
+					if Box.Resize then
+						Box:Resize()
+					elseif Box.ActiveTab then
+						Box.ActiveTab:Resize()
+					end
+				end
+
+				if Library.Searching then
+					Library:UpdateSearch(Library.SearchText)
+				end
+			end
+
+			function SubTab:Hide()
+				SetColumns(false)
+				if Tab.ActiveSubTab == SubTab then
+					Tab.ActiveSubTab = nil
+				end
+			end
+
+			function SubTab:AddGroupbox(Info)
+				Info.Columns = Columns
+				Info.Key = Name .. "/" .. tostring(Info.Name)
+				local Groupbox = Tab:AddGroupbox(Info)
+				table.insert(SubTab.Boxes, Groupbox)
+				return Groupbox
+			end
+
+			function SubTab:AddLeftGroupbox(BoxName, IconName, Visible, Collapsed, DisableCollapsing)
+				return SubTab:AddGroupbox({ Side = 1, Name = BoxName, IconName = IconName, Visible = Visible, Collapsed = Collapsed, DisableCollapsing = DisableCollapsing })
+			end
+
+			function SubTab:AddRightGroupbox(BoxName, IconName, Visible, Collapsed, DisableCollapsing)
+				return SubTab:AddGroupbox({ Side = 2, Name = BoxName, IconName = IconName, Visible = Visible, Collapsed = Collapsed, DisableCollapsing = DisableCollapsing })
+			end
+
+			local function AddSubTabbox(Side, BoxName)
+				local Tabbox = Tab:AddTabbox({
+					Side = Side,
+					Name = BoxName,
+					Key = BoxName and (Name .. "/" .. BoxName) or nil,
+					Columns = Columns,
+				})
+				table.insert(SubTab.Boxes, Tabbox)
+				return Tabbox
+			end
+
+			function SubTab:AddLeftTabbox(BoxName)
+				return AddSubTabbox(1, BoxName)
+			end
+
+			function SubTab:AddRightTabbox(BoxName)
+				return AddSubTabbox(2, BoxName)
+			end
+
+			Button.MouseButton1Click:Connect(function()
+				SubTab:Show()
+			end)
+
+			table.insert(Tab.SubTabs, SubTab)
+			SetColumns(false)
+			if IsFirst then
+				SubTab:Show()
+			end
+			Tab:RefreshSides()
+
+			return SubTab
 		end
 
 		function Tab:Hover(Hovering)
@@ -12243,10 +12438,11 @@ function Library:CreateWindow(WindowInfo)
 		-- Hooked on the window (not Library:Toggle) so every path that opens or
 		-- closes the window keeps the pill in sync.
 		local OrigToggle = Window.Toggle
+		local BarWanted = true
 		function Window:Toggle(Value: boolean?)
 			local function Sync()
 				FloatingBar:SetToggled(Library.Toggled)
-				FloatingBar:SetVisible(not Library.ActiveLoading)
+				FloatingBar:SetVisible(BarWanted and not Library.ActiveLoading)
 			end
 
 			-- Window:Toggle yields while the window fades, so sync once as soon as
@@ -12258,6 +12454,7 @@ function Library:CreateWindow(WindowInfo)
 
 		Window.FloatingBar = FloatingBar
 		function Window:SetFloatingBarVisible(State: boolean)
+			BarWanted = State
 			FloatingBar:SetVisible(State)
 		end
 

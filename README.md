@@ -213,6 +213,36 @@ Library
 
 Tabs provide `Show()`, `Hide()`, `SetVisible(boolean)`, and `Destroy()`. Groupboxes provide `SetCollapsed(boolean)`, `ToggleCollapsed()`, `Show()`, `Hide()`, `SetVisible(boolean)`, and `Destroy()`. [1]
 
+## Sub-tabs
+
+`Tab:AddSubTab(name)` adds a page inside a tab, with its own two columns. A sub-tab offers `AddLeftGroupbox`, `AddRightGroupbox`, `AddGroupbox`, `AddLeftTabbox`, `AddRightTabbox` and `Show`. The first sub-tab takes over the tab's own columns. Search looks at the sub-tab you are on.
+
+```lua
+local Main = Window:AddTab("Main")
+local General = Main:AddSubTab("General")
+General:AddLeftGroupbox("Switches"):AddToggle("Example", { Text = "Example" })
+```
+
+## Option descriptions
+
+Pass `Description = "..."` to `AddToggle`, `AddCheckbox`, `AddSlider`, `AddInput`, `AddDropdown`, `AddButton` or the table form of `AddLabel` to show a wrapped line under the control.
+
+## Themes and configs
+
+`addons/ThemeManager.lua` builds the theme chooser (8 presets and custom colours), interface settings, animation settings and the menu keybind. `addons/ConfigManager.lua` saves, loads, deletes and resets configs as JSON. Without executor file functions, configs are kept in memory only.
+
+```lua
+ThemeManager:SetLibrary(Library)
+ConfigManager:SetLibrary(Library)
+ThemeManager:BuildThemeSection(Groupbox)
+ThemeManager:BuildInterfaceSection(Groupbox, Window)
+ThemeManager:BuildAnimationSection(Groupbox)
+ConfigManager:BuildSection(Groupbox)
+ConfigManager:SnapshotDefaults() -- after every control exists, so Reset works
+```
+
+`Example.lua` is a full demo with placeholder options. `python3 build_demo.py` bundles the library, both addons and the demo into `dist/VoidHubMenu_demo.lua` for a single paste.
+
 ## Controls
 
 Groupboxes are the main container for controls. Each control accepts an identifier as its first argument, followed by its options table. The identifier lets your code retain a stable name for the control; store the returned object when you need to update it later.
